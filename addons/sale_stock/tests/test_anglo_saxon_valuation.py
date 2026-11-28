@@ -128,6 +128,10 @@ class TestAngloSaxonValuation(TestStockValuationCommon, TestSaleStockCommon):
         self.assertEqual(income_aml.debit, 0)
         self.assertEqual(income_aml.credit, 12)
 
+    # A standard price change applies to the moves dated from its own second on. On a slow
+    # machine the first delivery is done in an earlier second and keeps the former price
+    # (24 instead of 28). Freeze the time so the deliveries and the price change share their date.
+    @freeze_time()
     def test_standard_ordered_invoice_post_delivery(self):
         """Standard price set to 10. Get 2 units in stock. Sale order 2@12. Deliver 1, change the
         standard price to 14, deliver one, invoice 2. The amounts used in Stock OUT and COGS should

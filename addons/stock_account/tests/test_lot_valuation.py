@@ -839,6 +839,10 @@ class TestLotValuation(TestStockValuationCommon):
         self.assertEqual(product.qty_available, 10)
         self.assertEqual(product.total_value, 100)
 
+    # A standard price change applies to the moves dated from its own second on. On a slow
+    # machine the delivery is done in an earlier second and keeps the former price (-40
+    # instead of -60). Freeze the time so the delivery and the price change share their date.
+    @freeze_time()
     def test_standard_lot_replay(self):
         """Standard cost: a retroactive standard-price change re-prices the out
         moves of a lot-valuated product."""
