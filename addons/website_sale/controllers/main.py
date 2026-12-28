@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 
 from psycopg2 import DatabaseError
-from werkzeug.exceptions import BadRequest, Forbidden, NotFound
+from werkzeug.exceptions import Forbidden, NotFound
 from werkzeug.urls import url_decode, url_encode, url_parse
 
 from odoo import fields, http, SUPERUSER_ID, tools, _
@@ -675,14 +675,15 @@ class WebsiteSale(http.Controller):
 
         if category:
             # crawlers and SQL-injection scanners feed garbage to ?category=
-            # (e.g. "1' AND 1=1 UNION SELECT NULL-- -"): a value that is not an
-            # id is a malformed request (400), an id that matches no category is
-            # an unknown resource (404) - neither may render the page.
-            if not str(category).isdigit():
-                raise BadRequest()
-            category = ProductCategory.browse(int(category)).exists()
-            if not category:
-                raise NotFound()
+            # (e.g. "1' AND 1=1 UNION SELECT NULL-- -"). The category only
+            # drives the breadcrumb and the back link here, so a value that is
+            # not an existing category id is ignored and the product renders.
+            # isdecimal(), not isdigit(): isdigit() accepts '²', int() does not.
+            category = (
+                ProductCategory.browse(int(category)).exists()
+                if str(category).isdecimal()
+                else ProductCategory
+            )
 
         attrib_list = request.httprequest.args.getlist('attrib')
         attrib_values = [[int(x) for x in v.split("-")] for v in attrib_list if v]
